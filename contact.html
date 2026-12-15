@@ -38,8 +38,53 @@
         </div>
 
         <button type="submit" class="contact-submit">送る</button>
+        <p class="contact-status" id="contactStatus" role="status"></p>
       </form>
     </section>
   </main>
+
+  <script>
+    // https のページから mailto: へ直接フォーム送信すると警告が出るため、
+    // 入力内容を入れたメール作成画面をリンクとして開く
+    const MAIL_TO = "nullfullness@gmail.com";
+    const MAIL_URL_LIMIT = 1900; // これより長いと開けないメールソフトがある
+
+    const form = document.querySelector(".contact-form");
+    const status = document.getElementById("contactStatus");
+
+    function mailUrl(subject, body) {
+      return `mailto:${MAIL_TO}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const data = new FormData(form);
+      const subject = `サイトからのお問い合わせ(${data.get("name")})`;
+      const body = [
+        `お名前: ${data.get("name")}`,
+        `メールアドレス: ${data.get("email")}`,
+        "",
+        data.get("message"),
+      ].join("\n").replace(/\r?\n/g, "\r\n");
+
+      let url = mailUrl(subject, body);
+      let message = `メールソフトが開きます。そのまま送信してください。開かない場合は ${MAIL_TO} までお送りください。`;
+
+      if (url.length > MAIL_URL_LIMIT) {
+        try {
+          await navigator.clipboard.writeText(body);
+          url = mailUrl(subject, "(ここに本文を貼り付けてください)");
+          message = `本文が長いためコピーしました。開いたメールに貼り付けて送信してください。宛先: ${MAIL_TO}`;
+        } catch {
+          // コピーできない環境では、そのまま開く
+        }
+      }
+
+      status.textContent = message;
+      const link = document.createElement("a");
+      link.href = url;
+      link.click();
+    });
+  </script>
 </body>
 </html>

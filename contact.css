@@ -156,6 +156,19 @@ a {
   outline: none;
 }
 
+.contact-status {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.8;
+  letter-spacing: 0.04em;
+  color: var(--text-soft);
+  overflow-wrap: anywhere;
+}
+
+.contact-status:empty {
+  display: none;
+}
+
 @media (max-width: 900px) {
   .site-title {
     top: 28px;
