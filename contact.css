@@ -156,6 +156,15 @@ a {
   outline: none;
 }
 
+.contact-trap {
+  display: none;
+}
+
+.contact-submit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .contact-status {
   margin: 0;
   font-size: 0.9rem;

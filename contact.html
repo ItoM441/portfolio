@@ -37,6 +37,9 @@
           <textarea id="message" name="message" required></textarea>
         </div>
 
+        <!-- 迷惑送信よけ。人には見えない欄で、埋まっていたらFormspreeが破棄する -->
+        <input type="text" name="_gotcha" class="contact-trap" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
         <button type="submit" class="contact-submit">送る</button>
         <p class="contact-status" id="contactStatus" role="status"></p>
       </form>
@@ -44,22 +47,43 @@
   </main>
 
   <script>
-    // https のページから mailto: へ直接フォーム送信すると警告が出るため、
-    // 入力内容を入れたメール作成画面をリンクとして開く
+    // Formspreeで発行されたURL("https://formspree.io/f/xxxxxxxx")を入れると、サイト上で送信が完了する。
+    // 空のあいだは、入力内容を入れたメール作成画面を開く
+    const FORM_ENDPOINT = "https://formspree.io/f/mjyrroql";
+
     const MAIL_TO = "nullfullness@gmail.com";
     const MAIL_URL_LIMIT = 1900; // これより長いと開けないメールソフトがある
 
     const form = document.querySelector(".contact-form");
     const status = document.getElementById("contactStatus");
+    const submitButton = form.querySelector(".contact-submit");
 
     function mailUrl(subject, body) {
       return `mailto:${MAIL_TO}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     }
 
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const data = new FormData(form);
-      const subject = `サイトからのお問い合わせ(${data.get("name")})`;
+    async function sendToService(data, subject) {
+      data.append("_subject", subject);
+      submitButton.disabled = true;
+      status.textContent = "送っています…";
+      try {
+        const response = await fetch(FORM_ENDPOINT, {
+          method: "POST",
+          body: data,
+          headers: { Accept: "application/json" },
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        form.reset();
+        status.textContent = "送りました。ありがとうございます。";
+      } catch (error) {
+        console.error(error);
+        status.textContent = `送れませんでした。時間をおいてもう一度送るか、${MAIL_TO} までお送りください。`;
+      } finally {
+        submitButton.disabled = false;
+      }
+    }
+
+    async function openMail(data, subject) {
       const body = [
         `お名前: ${data.get("name")}`,
         `メールアドレス: ${data.get("email")}`,
@@ -84,6 +108,15 @@
       const link = document.createElement("a");
       link.href = url;
       link.click();
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (submitButton.disabled) return;
+      const data = new FormData(form);
+      const subject = `サイトからのお問い合わせ(${data.get("name")})`;
+      if (FORM_ENDPOINT) sendToService(data, subject);
+      else openMail(data, subject);
     });
   </script>
 </body>
